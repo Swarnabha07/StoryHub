@@ -42,14 +42,14 @@ export default function ProfileOptionsMenu({ currentUser }) {
             Copy link to Profile
           </DropdownMenuItem>
 
-          {currentUser?.email !== session?.user?.email && (
+          {/* {currentUser?.email !== session?.user?.email && (
             <div>
               <DropdownMenuSeparator />
               <DropdownMenuItem className="text-red-600">
                 Block User
               </DropdownMenuItem>
             </div>
-          )}
+          )} */}
         </DropdownMenuContent>
       </DropdownMenu>
     </>

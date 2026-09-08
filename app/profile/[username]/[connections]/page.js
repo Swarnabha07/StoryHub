@@ -9,20 +9,70 @@ import { redirect } from "next/navigation";
 import { getSuggestedUsers } from "@/lib/connections/getSuggestedUsers";
 import { attachProfileImages } from "@/lib/attachProfileImages";
 
+const connectionTypes = {
+  followers: "Followers",
+  following: "Following",
+  mutuals: "Mutual Followers",
+  suggested: "Suggested Users",
+};
+
+export async function generateMetadata({ params }) {
+  const { username, connections } = await params;
+
+  const connectionTitle = connectionTypes[connections];
+
+  if (!connectionTitle) {
+    return {
+      title: "Profile Not Found",
+      description: "The requested StoryHub profile page could not be found.",
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
+
+  const profileUser = await fetchUser(username);
+
+  if (!profileUser) {
+    return {
+      title: "Profile Not Found",
+      description: "The requested StoryHub profile could not be found.",
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
+
+  const displayName =
+    profileUser.name?.trim() || profileUser.username?.trim() || username;
+
+  return {
+    title: `${connectionTitle} | ${displayName}`,
+    description: `View ${connectionTitle.toLowerCase()} for ${displayName} on StoryHub.`,
+    robots: {
+      index: false,
+      follow: false,
+    },
+  };
+}
+
 export default async function ConnectionsPage({ params }) {
   const session = await getServerSession(authOptions);
 
-  if (!session) redirect("/");
+  if (!session) {
+    redirect("/");
+  }
 
   const { username, connections } = await params;
 
-  if (
-    !["followers", "following", "mutuals", "suggested"].includes(connections)
-  ) {
+  if (!connectionTypes[connections]) {
     return <ProfileNotFound />;
   }
 
   const profileUser = await fetchUser(username);
+
   if (!profileUser) {
     return <ProfileNotFound />;
   }

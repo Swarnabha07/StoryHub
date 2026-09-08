@@ -182,7 +182,7 @@ export default function HomeClient({
                 </h2>
               </div>
               {/* Recommended Topics */}
-              <div className="  border border-[#f0ebe7] rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 h-[200px] flex flex-col">
+              {/* <div className="  border border-[#f0ebe7] rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 h-[200px] flex flex-col">
                 <h3 className="text-[#5A2A27] font-semibold text-lg mb-3">
                   Recommended Topics
                 </h3>
@@ -203,7 +203,7 @@ export default function HomeClient({
                     </span>
                   ))}
                 </div>
-              </div>
+              </div> */}
 
               {/* Who to Follow */}
               <div
@@ -436,7 +436,9 @@ export default function HomeClient({
       >
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className={`text-3xl md:text-5xl font-bold ${lora.className} text-black`}>
+            <h2
+              className={`text-3xl md:text-5xl font-bold ${lora.className} text-black`}
+            >
               Why Writers Choose StoryHub
             </h2>
 
@@ -566,7 +568,9 @@ export default function HomeClient({
             <div className="bg-[#5A2A27] opacity-20 rounded-full w-72 h-72 absolute bottom-0 right-0 blur-3xl"></div>
 
             <div className="relative bg-white rounded-3xl shadow-xl p-8">
-              <h3 className="text-lg md:text-2xl font-semibold mb-5">Our Core Values</h3>
+              <h3 className="text-lg md:text-2xl font-semibold mb-5">
+                Our Core Values
+              </h3>
 
               <ul className="text-sm md:text-base space-y-4 text-[#6A6A6A]">
                 <li>✦ Authenticity in expression</li>
@@ -611,7 +615,9 @@ export default function HomeClient({
         viewport={{ once: true, amount: 0.4 }}
         transition={{ duration: 0.7 }}
       >
-        <h2 className={`text-2xl md:text-5xl font-bold ${lora.className} text-black mb-6`}>
+        <h2
+          className={`text-2xl md:text-5xl font-bold ${lora.className} text-black mb-6`}
+        >
           Your Words. Your Legacy.
         </h2>
 

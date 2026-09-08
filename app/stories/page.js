@@ -5,6 +5,15 @@ import StoriesPageClient from "@/components/page/StoriesPageClient";
 import User from "@/models/User";
 import { connectDB } from "@/lib/db";
 
+export const metadata = {
+  title: "My Stories",
+  description: "View and manage your stories and saved content on StoryHub.",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
 export default async function StoriesPage() {
   const session = await getServerSession(authOptions);
 

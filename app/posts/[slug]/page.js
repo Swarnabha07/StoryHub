@@ -6,9 +6,7 @@ import User from "@/models/User";
 import { connectDB } from "@/lib/db";
 import { headers } from "next/headers";
 
-export default async function SinglePostPage({ params }) {
-  const { slug } = await params;
-
+async function getPost(slug) {
   const cookieHeader = (await headers()).get("cookie") ?? "";
 
   const res = await fetch(`${process.env.NEXT_PUBLIC_URL}/api/posts/${slug}`, {
@@ -19,10 +17,102 @@ export default async function SinglePostPage({ params }) {
   });
 
   if (!res.ok) {
-    return <PostNotFound />;
+    return null;
   }
 
   const { post } = await res.json();
+
+  return post ?? null;
+}
+
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+
+  const post = await getPost(slug);
+
+  if (!post) {
+    return {
+      title: "Post Not Found",
+      description: "The requested StoryHub post could not be found.",
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
+
+  const title = post.title?.trim() || "Story on StoryHub";
+
+  const description =
+    post.excerpt?.trim() ||
+    `Read "${title}" by ${post.author?.username || "a StoryHub writer"}.`;
+
+  const canonicalUrl = `/posts/${encodeURIComponent(slug)}`;
+
+  const isPublished = post.status === "published";
+
+  if (!isPublished) {
+    return {
+      title,
+      description,
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
+
+  return {
+    title,
+    description,
+
+    authors: post.author?.username
+      ? [
+          {
+            name: post.author.username,
+          },
+        ]
+      : undefined,
+
+    alternates: {
+      canonical: canonicalUrl,
+    },
+
+    openGraph: {
+      type: "article",
+      title,
+      description,
+      url: canonicalUrl,
+      siteName: "StoryHub",
+      authors: post.author?.username ? [post.author.username] : undefined,
+      publishedTime: post.publishedAt || undefined,
+      modifiedTime: post.updatedAt || undefined,
+    },
+
+    twitter: {
+      card: "summary",
+      title,
+      description,
+    },
+
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
+  };
+}
+
+export default async function SinglePostPage({ params }) {
+  const { slug } = await params;
+
+  const post = await getPost(slug);
 
   if (!post) {
     return <PostNotFound />;
@@ -31,6 +121,7 @@ export default async function SinglePostPage({ params }) {
   await connectDB();
 
   const session = await getServerSession(authOptions);
+
   const user = await User.findById(session?.user?.id).select(
     "bookmarks following",
   );

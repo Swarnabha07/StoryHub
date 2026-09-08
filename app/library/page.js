@@ -5,6 +5,15 @@ import User from "@/models/User";
 import { connectDB } from "@/lib/db";
 import LibraryPageClient from "@/components/page/LibraryPageClient";
 
+export const metadata = {
+  title: "Library",
+  description: "View and manage your bookmarked stories on StoryHub.",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
 export default async function LibraryPage() {
   const session = await getServerSession(authOptions);
 

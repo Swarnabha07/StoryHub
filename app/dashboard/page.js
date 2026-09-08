@@ -4,6 +4,16 @@ import { authOptions } from "../api/auth/[...nextauth]/route";
 import { fetchUser } from "@/actions/useractions";
 import { redirect } from "next/navigation";
 
+export const metadata = {
+  title: "Dashboard",
+  description:
+    "Manage your StoryHub profile, stories, activity, and account from your personal dashboard.",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
+
 const Page = async () => {
   const session = await getServerSession(authOptions);
 

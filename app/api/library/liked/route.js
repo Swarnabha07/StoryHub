@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import Post from "@/models/Post";
 import { getSignedPostImage } from "@/actions/getSignedPostImage";
 import { getSignedProfileImage } from "@/actions/getSignedProfileImage";
+import { getBlockedUserIds } from "@/lib/block/getBlockedUserIds";
 import { authOptions } from "../../auth/[...nextauth]/route";
 
 export async function GET(req) {
@@ -23,14 +24,18 @@ export async function GET(req) {
 
     await connectDB();
 
+    const blockedUserIds = await getBlockedUserIds(session.user.id);
+
     const totalLikedPosts = await Post.countDocuments({
       likes: session.user.id,
+      author: { $nin: blockedUserIds },
       status: "published",
       isDeleted: false,
     });
 
     const posts = await Post.find({
       likes: session.user.id,
+      author: { $nin: blockedUserIds },
       status: "published",
       isDeleted: false,
     })

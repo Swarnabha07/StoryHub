@@ -6,7 +6,7 @@ import { getServerSession } from "next-auth";
 
 export async function PUT(req) {
   try {
-    // 1️ Auth check
+    // 1. Auth check
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
@@ -14,7 +14,7 @@ export async function PUT(req) {
       });
     }
 
-    // 2️ Parse & sanitize input
+    // 2. Parse & sanitize input
     const { name, username, bio } = await req.json();
 
     if (
@@ -35,7 +35,7 @@ export async function PUT(req) {
     const cleanUsername = sanitizedUsername?.trim().toLowerCase();
     const cleanBio = sanitizedBio?.trim();
 
-    // 3️ Basic validation
+    // 3. Basic validation
     if (!cleanUsername || !cleanName) {
       return new Response(
         JSON.stringify({ error: "Username and Name are required" }),
@@ -43,6 +43,20 @@ export async function PUT(req) {
           status: 400,
         },
       );
+    }
+
+    // 4. Restrict reserved profile-unavailable identifiers
+    if (cleanUsername.toLowerCase() === "profile_unavailable") {
+      return new Response(
+        JSON.stringify({ error: "This username is reserved" }),
+        { status: 400 },
+      );
+    }
+
+    if (cleanName.toLowerCase() === "profile unavailable") {
+      return new Response(JSON.stringify({ error: "This name is reserved" }), {
+        status: 400,
+      });
     }
 
     const usernameRegex = /^[a-z0-9._]+$/;
@@ -85,7 +99,7 @@ export async function PUT(req) {
 
     await connectDB();
 
-    // 4️ Check username uniqueness (excluding self)
+    // 5. Check username uniqueness (excluding self)
     const existingUser = await User.findOne({
       username: cleanUsername,
       isDeleted: false,
@@ -98,7 +112,7 @@ export async function PUT(req) {
       });
     }
 
-    // 5️ Update allowed fields only
+    // 6. Update allowed fields only
     const updatedUser = await User.findByIdAndUpdate(
       {
         _id: session.user.id,
@@ -121,7 +135,7 @@ export async function PUT(req) {
       });
     }
 
-    // 6️ Success response
+    // 7. Success response
     return new Response(JSON.stringify({ success: true }), { status: 200 });
   } catch (error) {
     console.error("Profile updation error :- ", error);

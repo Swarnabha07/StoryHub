@@ -7,6 +7,7 @@ import { useStore } from "@/Store/store";
 import { Lora } from "next/font/google";
 import EmailPreferences from "../shared/settings/EmailPreferences";
 import InAppPreferences from "../shared/settings/InAppPreferences";
+import BlockedUsersContainer from "../shared/block/BlockedUsersContainer";
 
 const lora = Lora({
   weight: "600",
@@ -48,6 +49,8 @@ export default function SettingsClient() {
         <EmailPreferences />
 
         <InAppPreferences />
+
+        <BlockedUsersContainer />
       </div>
     </main>
   );

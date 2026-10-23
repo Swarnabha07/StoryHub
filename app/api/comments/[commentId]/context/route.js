@@ -7,6 +7,8 @@ import { NextResponse } from "next/server";
 import Post from "@/models/Post";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { canUsersInteract } from "@/lib/block/canUsersInteract";
+import { getBlockedUserIds } from "@/lib/block/getBlockedUserIds";
 
 export async function GET(req, { params }) {
   await connectDB();
@@ -40,15 +42,32 @@ export async function GET(req, { params }) {
     return NextResponse.json({ error: "Comment not found" }, { status: 404 });
   }
 
+  if (
+    session?.user?.id &&
+    !(await canUsersInteract(session.user.id, post.author))
+  ) {
+    return NextResponse.json({ error: "Comment not found" }, { status: 404 });
+  }
+
+  const blockedUserIds = session?.user?.id
+    ? await getBlockedUserIds(session.user.id)
+    : [];
+
+  const blockedUserIdSet = new Set(blockedUserIds);
+
   const populatedComment = await comment.populate(
     "author",
     "username profileImagePath",
   );
 
+  const isBlockedComment = blockedUserIdSet.has(
+    populatedComment.author?._id?.toString(),
+  );
+
   let profileImageUrl = null;
 
   // generate signed image if exists
-  if (populatedComment.author?.profileImagePath) {
+  if (!isBlockedComment && populatedComment.author?.profileImagePath) {
     const signedImage = await getSignedProfileImage(
       populatedComment.author._id,
     );
@@ -57,12 +76,22 @@ export async function GET(req, { params }) {
 
   // final enriched comment object
   const commentWithImage = {
-    ...populatedComment.toObject(), // convert mongoose doc → plain object
+    ...populatedComment.toObject(),
+    content: isBlockedComment
+      ? "[Comment unavailable]"
+      : populatedComment.content,
     createdDate: populatedComment.createdAt
       ? timeAgo(populatedComment.createdAt)
       : null,
+    isBlocked: isBlockedComment,
     author: {
       ...populatedComment.author.toObject(),
+      username: isBlockedComment
+        ? "profile_unavailable"
+        : populatedComment.author.username,
+      profileImagePath: isBlockedComment
+        ? undefined
+        : populatedComment.author.profileImagePath,
       profileImageUrl,
     },
   };
@@ -88,18 +117,30 @@ export async function GET(req, { params }) {
       break;
     }
 
+    const isBlockedParent = blockedUserIdSet.has(
+      parent.author?._id?.toString(),
+    );
+
     let profileImageUrl = null;
 
-    if (parent.author?.profileImagePath) {
+    if (!isBlockedParent && parent.author?.profileImagePath) {
       const signedImage = await getSignedProfileImage(parent.author._id);
       profileImageUrl = signedImage?.profileImage || null;
     }
 
     parents.unshift({
       ...parent.toObject(),
+      content: isBlockedParent ? "[Comment unavailable]" : parent.content,
       createdDate: parent.createdAt ? timeAgo(parent.createdAt) : null,
+      isBlocked: isBlockedParent,
       author: {
         ...parent.author.toObject(),
+        username: isBlockedParent
+          ? "profile_unavailable"
+          : parent.author.username,
+        profileImagePath: isBlockedParent
+          ? undefined
+          : parent.author.profileImagePath,
         profileImageUrl,
       },
     });

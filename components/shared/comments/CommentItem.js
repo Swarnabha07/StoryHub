@@ -24,11 +24,19 @@ const CommentItem = ({
   setReplyingTo,
   setEditingComment,
 }) => {
+  const displayAuthor = comment.isBlocked
+    ? {
+        ...comment.author,
+        username: "profile_unavailable",
+        profileImageUrl: "/defaultAvatar.png",
+      }
+    : comment.author;
+
   return (
-    <div id={id} className={`comment-item w-full mt-4 md:mt-8 min-w-0 `}>
+    <div id={id} className="comment-item w-full mt-4 md:mt-8 min-w-0">
       <div className="flex flex-col gap-1 min-w-0">
         <CommentHeader
-          author={comment.author}
+          author={displayAuthor}
           postAuthor={postAuthor}
           createdAt={comment.createdDate}
           comment={comment}
@@ -42,6 +50,7 @@ const CommentItem = ({
         <CommentBody
           content={comment.content}
           isDeleted={comment.isDeleted}
+          isBlocked={comment.isBlocked}
           parentAuthor={comment.parentAuthor}
         />
 
@@ -53,7 +62,7 @@ const CommentItem = ({
         />
       </div>
 
-      {editingComment?._id === comment._id && (
+      {!comment.isBlocked && editingComment?._id === comment._id && (
         <CommentEditor
           postId={comment.post}
           mode="edit"
@@ -64,7 +73,7 @@ const CommentItem = ({
         />
       )}
 
-      {replyingTo === comment._id && (
+      {!comment.isBlocked && replyingTo === comment._id && (
         <CommentEditor
           postId={comment.post}
           parentCommentId={comment._id}

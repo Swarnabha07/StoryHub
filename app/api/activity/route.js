@@ -7,8 +7,10 @@ import { getSignedProfileImage } from "@/actions/getSignedProfileImage";
 import { getSignedPostImage } from "@/actions/getSignedPostImage";
 import Comment from "@/models/Comment";
 import Post from "@/models/Post";
+import { getBlockedUserIds } from "@/lib/block/getBlockedUserIds";
 
 const AGGREGATE_TYPES = ["POST_LIKE", "COMMENT_LIKE"];
+const COMMENT_ACTIVITY_TYPES = ["POST_COMMENT", "COMMENT_REPLY"];
 
 export async function GET(req) {
   await connectDB();
@@ -22,9 +24,47 @@ export async function GET(req) {
   const cursor = searchParams.get("cursor");
 
   const limit = 10;
+
+  const blockedUserIds = await getBlockedUserIds(session.user.id);
+
   const query = {
     targetUser: session.user.id,
+    actor: { $nin: blockedUserIds },
   };
+
+  // Exclude deleted or missing comments from comment-related activities.
+  const commentActivities = await Activity.find({
+    targetUser: session.user.id,
+    type: { $in: COMMENT_ACTIVITY_TYPES },
+  })
+    .select("_id comment")
+    .lean();
+
+  const commentIds = commentActivities
+    .filter((activity) => activity.comment)
+    .map((activity) => activity.comment);
+
+  const existingComments = await Comment.find({
+    _id: { $in: commentIds },
+    isDeleted: { $ne: true },
+  })
+    .select("_id")
+    .lean();
+
+  const validCommentIds = new Set(
+    existingComments.map((comment) => comment._id.toString()),
+  );
+
+  const invalidActivityIds = commentActivities
+    .filter(
+      (activity) =>
+        !activity.comment || !validCommentIds.has(activity.comment.toString()),
+    )
+    .map((activity) => activity._id);
+
+  if (invalidActivityIds.length > 0) {
+    query._id = { $nin: invalidActivityIds };
+  }
 
   if (cursor) {
     query.createdAt = { $lt: new Date(cursor) };
@@ -35,7 +75,7 @@ export async function GET(req) {
     .limit(limit + 1)
     .populate("actor", "username profileImagePath")
     .populate("post", "slug title coverImagePath")
-    .populate("comment", "content")
+    .populate("comment", "content isDeleted")
     .lean();
 
   let hasMore = false;

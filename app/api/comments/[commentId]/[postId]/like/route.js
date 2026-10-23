@@ -6,6 +6,7 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import Comment from "@/models/Comment";
 import Post from "@/models/Post";
 import { createActivity } from "@/lib/activity/createActivity";
+import { canUsersInteract } from "@/lib/block/canUsersInteract";
 
 export async function POST(req, { params }) {
   try {
@@ -53,6 +54,15 @@ export async function POST(req, { params }) {
     }
 
     const userId = session.user.id;
+
+    const canInteract = await canUsersInteract(userId, comment.author);
+
+    if (!canInteract) {
+      return NextResponse.json(
+        { error: "You cannot interact with this comment" },
+        { status: 403 },
+      );
+    }
 
     const alreadyLiked = comment.likes.some((uid) => uid.toString() === userId);
 

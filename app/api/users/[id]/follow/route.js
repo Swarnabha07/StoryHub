@@ -6,6 +6,7 @@ import User from "@/models/User";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { createActivity } from "@/lib/activity/createActivity";
 import { updateUserAnalytics } from "@/lib/analytics/updateUserAnalytics";
+import { canUsersInteract } from "@/lib/block/canUsersInteract";
 
 export async function POST(req, { params }) {
   try {
@@ -38,6 +39,15 @@ export async function POST(req, { params }) {
 
     if (!targetUser) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    const canInteract = await canUsersInteract(currentUserId, targetUserId);
+
+    if (!canInteract) {
+      return NextResponse.json(
+        { error: "You cannot follow this user" },
+        { status: 403 },
+      );
     }
 
     const isFollowing = currentUser.following.includes(targetUserId);

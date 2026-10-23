@@ -12,6 +12,7 @@ import { generateTagsFromContent } from "@/lib/posts/generateTags";
 import { calculateReadingTime } from "@/lib/posts/calculateReadingTime";
 import { sanitizePostHtml } from "@/lib/security/sanitizeHtml";
 import { sanitizePlainText } from "@/lib/security/sanitizePlainText";
+import { getBlockedUserIds } from "@/lib/block/getBlockedUserIds";
 
 // CREATE POST
 export async function POST(req) {
@@ -151,9 +152,16 @@ export async function GET(req) {
 
     const skip = (page - 1) * limit;
 
+    const session = await getServerSession(authOptions);
+
+    const blockedUserIds = session?.user?.id
+      ? await getBlockedUserIds(session.user.id)
+      : [];
+
     const posts = await Post.find({
       status: "published",
       isDeleted: false,
+      author: { $nin: blockedUserIds },
     })
       .sort({ publishedAt: -1 })
       .skip(skip)

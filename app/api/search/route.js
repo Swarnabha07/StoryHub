@@ -5,6 +5,9 @@ import Post from "@/models/Post";
 import { getSignedProfileImage } from "@/actions/getSignedProfileImage";
 import { getSignedPostImage } from "@/actions/getSignedPostImage";
 import { escapeRegex } from "@/lib/security/escapeRegex";
+import { getServerSession } from "next-auth";
+import { authOptions } from "../auth/[...nextauth]/route";
+import { getBlockedUserIds } from "@/lib/block/getBlockedUserIds";
 
 export async function GET(req) {
   try {
@@ -29,6 +32,13 @@ export async function GET(req) {
 
     await connectDB();
 
+    // Get users that should be hidden because of blocking.
+    const session = await getServerSession(authOptions);
+
+    const blockedUserIds = session?.user?.id
+      ? await getBlockedUserIds(session.user.id)
+      : [];
+
     const PREFIX_LIMIT = 5;
     const isShortQuery = escapedQuery.length <= PREFIX_LIMIT;
 
@@ -37,11 +47,15 @@ export async function GET(req) {
       isShortQuery
         ? User.find({
             username: { $regex: `^${escapedQuery}`, $options: "i" },
+            _id: { $nin: blockedUserIds },
           })
             .limit(5)
             .select("username name profileImagePath")
         : User.find(
-            { $text: { $search: normalizedQuery } },
+            {
+              $text: { $search: normalizedQuery },
+              _id: { $nin: blockedUserIds },
+            },
             { score: { $meta: "textScore" } },
           )
             .sort({ score: { $meta: "textScore" } })
@@ -54,6 +68,7 @@ export async function GET(req) {
             title: { $regex: `^${escapedQuery}`, $options: "i" },
             status: "published",
             isDeleted: false,
+            author: { $nin: blockedUserIds },
           })
             .limit(5)
             .populate("author", "username name profileImagePath")
@@ -65,6 +80,7 @@ export async function GET(req) {
               $text: { $search: normalizedQuery },
               status: "published",
               isDeleted: false,
+              author: { $nin: blockedUserIds },
             },
             { score: { $meta: "textScore" } },
           )

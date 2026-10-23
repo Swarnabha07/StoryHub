@@ -68,9 +68,9 @@ const UserPage = ({
   useEffect(() => {
     if (status === "loading") return;
 
-    if (status === "unauthenticated") {
-      router.push("/");
-    }
+    // if (status === "unauthenticated") {
+    //   router.push("/");
+    // }
   }, [status, router]);
 
   useEffect(() => {
@@ -104,29 +104,7 @@ const UserPage = ({
   }
 
   if (!currentUser) {
-    return (
-      <div>
-        <Navbar />
-        <div className="bg-black h-0.5 opacity-20"></div>
-        <AnimatePresence>
-          {isSidebarOpen && (
-            <>
-              {/* Overlay (click outside to close) */}
-              <motion.div
-                className="fixed inset-0 bg-black/60 z-40"
-                onClick={() => setIsSidebarOpen(false)}
-                initial={{ opacity: 1 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 1 }}
-                transition={{ duration: 0.3 }}
-              />
-              <Sidebar />
-            </>
-          )}
-        </AnimatePresence>
-        <ProfileNotFound />
-      </div>
-    );
+    return <ProfileNotFound />;
   }
 
   return (

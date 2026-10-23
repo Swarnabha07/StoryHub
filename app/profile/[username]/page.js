@@ -5,11 +5,13 @@ import User from "@/models/User";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { fetchUser } from "@/actions/useractions";
 import { getSignedProfileImage } from "@/actions/getSignedProfileImage";
+import { cookies } from "next/headers";
 
 export async function generateMetadata({ params }) {
   const { username } = await params;
+  const session = await getServerSession(authOptions);
 
-  const currentUser = await fetchUser(username);
+  const currentUser = await fetchUser(username, session?.user?.id);
 
   if (currentUser.error) {
     return {
@@ -65,10 +67,15 @@ export async function generateMetadata({ params }) {
 export default async function Page({ params }) {
   const { username } = await params;
 
+  const cookieStore = await cookies();
+
   const res = await fetch(
     `${process.env.NEXT_PUBLIC_URL}/api/posts/user/${username}`,
     {
       cache: "no-store",
+      headers: {
+        Cookie: cookieStore.toString(),
+      },
     },
   );
 
@@ -95,7 +102,7 @@ export default async function Page({ params }) {
     }
   }
 
-  const currentUser = await fetchUser(username);
+  const currentUser = await fetchUser(username, session?.user?.id);
 
   if (currentUser.error) {
     return (

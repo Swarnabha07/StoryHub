@@ -83,6 +83,14 @@ const UserSchema = new mongoose.Schema(
       },
     ],
 
+    // Users blocked by this user
+    blockedUsers: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
+
     followersCount: {
       type: Number,
       default: 0,

@@ -50,9 +50,16 @@ export const authOptions = {
         user.email?.split("@")[0]?.replace(/[^a-zA-Z0-9]/g, "") || "user";
 
       // Final safe display name
-      const safeName =
+      const proposedName =
         user.name?.trim() ||
         generatedName.charAt(0).toUpperCase() + generatedName.slice(1);
+
+      // Prevent assignment of the reserved display name
+      const safeName =
+        proposedName.replace(/\s+/g, " ").trim().toLowerCase() ===
+        "profile unavailable"
+          ? generatedName.charAt(0).toUpperCase() + generatedName.slice(1)
+          : proposedName;
 
       if (!existingUser) {
         let newUser;

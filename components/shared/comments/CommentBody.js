@@ -1,4 +1,17 @@
-export default function CommentBody({ content, isDeleted, parentAuthor }) {
+export default function CommentBody({
+  content,
+  isDeleted,
+  isBlocked,
+  parentAuthor,
+}) {
+  if (isBlocked) {
+    return (
+      <p className="text-gray-400 italic mt-1 text-sm md:text-lg">
+        [Comment unavailable]
+      </p>
+    );
+  }
+
   if (isDeleted) {
     return (
       <p className="text-gray-400 italic mt-1 text-sm md:text-lg">

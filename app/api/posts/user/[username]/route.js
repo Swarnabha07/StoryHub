@@ -1,8 +1,11 @@
 import { getSignedPostImage } from "@/actions/getSignedPostImage";
 import { getSignedProfileImage } from "@/actions/getSignedProfileImage";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { canUsersInteract } from "@/lib/block/canUsersInteract";
 import { connectDB } from "@/lib/db";
 import Post from "@/models/Post";
 import User from "@/models/User";
+import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 
 export async function GET(req, { params }) {
@@ -11,10 +14,29 @@ export async function GET(req, { params }) {
 
     const { username } = await params;
 
-    const user = await User.findOne({ username });
+    const user = await User.findOne({
+      username,
+      isDeleted: false,
+    });
 
     if (!user) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "User not found", posts: [] },
+        { status: 404 },
+      );
+    }
+
+    // Blocked users should not be able to access each other's posts.
+    const session = await getServerSession(authOptions);
+
+    if (
+      session?.user?.id &&
+      !(await canUsersInteract(session.user.id, user._id))
+    ) {
+      return NextResponse.json(
+        { error: "User not found", posts: [] },
+        { status: 404 },
+      );
     }
 
     const posts = await Post.find({

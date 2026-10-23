@@ -5,6 +5,7 @@ import { connectDB } from "@/lib/db";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import User from "@/models/User";
 import Post from "@/models/Post";
+import { canUsersInteract } from "@/lib/block/canUsersInteract";
 
 export async function POST(req, { params }) {
   try {
@@ -20,7 +21,7 @@ export async function POST(req, { params }) {
 
     await connectDB();
 
-    const post = await Post.findById(id).select("status isDeleted");
+    const post = await Post.findById(id).select("status isDeleted author");
 
     if (!post || post.isDeleted) {
       return NextResponse.json({ error: "Post not found" }, { status: 404 });
@@ -29,6 +30,15 @@ export async function POST(req, { params }) {
     if (post.status !== "published") {
       return NextResponse.json(
         { error: "Cannot bookmark unpublished posts" },
+        { status: 403 },
+      );
+    }
+
+    const canInteract = await canUsersInteract(session.user.id, post.author);
+
+    if (!canInteract) {
+      return NextResponse.json(
+        { error: "You cannot interact with this post" },
         { status: 403 },
       );
     }

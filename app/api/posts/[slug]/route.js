@@ -5,6 +5,7 @@ import Post from "@/models/Post";
 import { getServerSession } from "next-auth";
 import { NextResponse } from "next/server";
 import { authOptions } from "../../auth/[...nextauth]/route";
+import { canUsersInteract } from "@/lib/block/canUsersInteract";
 
 export async function GET(req, { params }) {
   try {
@@ -25,6 +26,13 @@ export async function GET(req, { params }) {
     if (
       post.status !== "published" &&
       (!session || session.user.id !== post.author._id.toString())
+    ) {
+      return NextResponse.json({ error: "Post not found" }, { status: 404 });
+    }
+
+    if (
+      session?.user?.id &&
+      !(await canUsersInteract(session.user.id, post.author._id))
     ) {
       return NextResponse.json({ error: "Post not found" }, { status: 404 });
     }

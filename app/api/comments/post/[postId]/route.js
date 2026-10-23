@@ -7,6 +7,8 @@ import { timeAgo } from "@/lib/activity/timeAgo";
 import Post from "@/models/Post";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { canUsersInteract } from "@/lib/block/canUsersInteract";
+import { getBlockedUserIds } from "@/lib/block/getBlockedUserIds";
 
 export async function GET(req, { params }) {
   await connectDB();
@@ -31,6 +33,24 @@ export async function GET(req, { params }) {
   if (!canAccess) {
     return NextResponse.json({ error: "Post not found" }, { status: 404 });
   }
+
+  // If the logged-in user and the post author have blocked each other,
+  // the entire comments page is inaccessible.
+  if (
+    session?.user?.id &&
+    !(await canUsersInteract(session.user.id, post.author))
+  ) {
+    return NextResponse.json(
+      { error: "You cannot view comments for this post" },
+      { status: 403 },
+    );
+  }
+
+  const blockedUserIds = session?.user?.id
+    ? await getBlockedUserIds(session.user.id)
+    : [];
+
+  const blockedUserIdSet = new Set(blockedUserIds);
 
   const { searchParams } = req.nextUrl;
   const cursor = searchParams.get("cursor");
@@ -68,18 +88,30 @@ export async function GET(req, { params }) {
 
   const commentsWithImages = await Promise.all(
     comments.map(async (comment) => {
+      const isBlockedComment = Boolean(
+        session?.user?.id &&
+        comment.author?._id &&
+        blockedUserIdSet.has(comment.author._id.toString()),
+      );
+
+      // Don't generate a signed image URL for a blocked author.
       let profileImageUrl = null;
 
-      if (comment.author?.profileImagePath) {
+      if (!isBlockedComment && comment.author?.profileImagePath) {
         const signedImage = await getSignedProfileImage(comment.author._id);
         profileImageUrl = signedImage?.profileImage || null;
       }
 
       return {
         ...comment,
+        content: isBlockedComment ? "[Comment unavailable]" : comment.content,
+        isBlocked: isBlockedComment,
         createdDate: comment.createdAt ? timeAgo(comment.createdAt) : null,
         author: {
-          username: comment.author?.username,
+          _id: comment.author?._id?.toString(),
+          username: isBlockedComment
+            ? "profile_unavailable"
+            : comment.author?.username,
           profileImageUrl,
         },
       };

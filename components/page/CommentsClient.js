@@ -161,8 +161,11 @@ export default function CommentsClient({ postId, postSlug, postAuthor }) {
       }
 
       if (parent) {
-        map[comment._id].parentAuthor =
-          map[comment.parentComment]?.author?.username;
+        const parentComment = map[comment.parentComment];
+
+        map[comment._id].parentAuthor = parentComment?.isBlocked
+          ? "profile_unavailable"
+          : parentComment?.author?.username;
 
         parent.children.push(map[comment._id]);
       }
@@ -178,7 +181,7 @@ export default function CommentsClient({ postId, postSlug, postAuthor }) {
         `/api/comments/post/${postId}?cursor=${cursor}&limit=20`,
       );
 
-      if (res.status === 404) {
+      if (res.status === 404 || res.status === 403) {
         setPostNotFound(true);
         return;
       }
@@ -208,10 +211,10 @@ export default function CommentsClient({ postId, postSlug, postAuthor }) {
     try {
       const res = await fetch(`/api/comments/${commentId}/context`);
 
-      if (res.status === 404) {
-        setPostNotFound(true);
-        return;
-      }
+      // if (res.status === 404 || res.status === 403) {
+      //   setPostNotFound(true);
+      //   return;
+      // }
 
       if (!res.ok) throw new Error("Failed to fetch comment");
 
@@ -235,23 +238,34 @@ export default function CommentsClient({ postId, postSlug, postAuthor }) {
     }
   }
 
-  //for adding a comment
+  // For adding a comment
   const handleAddComment = useCallback((newComment) => {
-    setFlatComments((prev) => [newComment, ...prev]);
+    setFlatComments((prev) => [
+      { ...newComment, isBlocked: newComment.isBlocked ?? false },
+      ...prev,
+    ]);
   }, []);
 
-  //for replying to a comment
+  // For replying to a comment
   const handleAddReply = useCallback((newReply) => {
-    setFlatComments((prev) => [newReply, ...prev]);
+    setFlatComments((prev) => [
+      { ...newReply, isBlocked: newReply.isBlocked ?? false },
+      ...prev,
+    ]);
     setReplyingTo(null);
-    // trigger highlight
     setTempHighlightId(newReply._id);
   }, []);
 
-  //for editing a comment
+  // For editing a comment
   const handleUpdateComment = useCallback((updatedComment) => {
+    const normalizedComment = {
+      ...updatedComment,
+      isBlocked: updatedComment.isBlocked ?? false,
+    };
     setFlatComments((prev) =>
-      prev.map((c) => (c._id === updatedComment._id ? updatedComment : c)),
+      prev.map((c) =>
+        c._id === normalizedComment._id ? normalizedComment : c,
+      ),
     );
     setEditingComment(null);
   }, []);

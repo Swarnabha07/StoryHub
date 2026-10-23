@@ -6,6 +6,7 @@ import Post from "@/models/Post";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { createActivity } from "@/lib/activity/createActivity";
 import { updateDailyStats } from "@/lib/analytics/updateDailyStats";
+import { canUsersInteract } from "@/lib/block/canUsersInteract";
 
 export async function POST(req, { params }) {
   try {
@@ -34,6 +35,15 @@ export async function POST(req, { params }) {
     }
 
     const userId = session.user.id;
+
+    const canInteract = await canUsersInteract(userId, post.author);
+
+    if (!canInteract) {
+      return NextResponse.json(
+        { error: "You cannot interact with this post" },
+        { status: 403 },
+      );
+    }
 
     // SAFETY INITIALIZATION
     if (!Array.isArray(post.likes)) {

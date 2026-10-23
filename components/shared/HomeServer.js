@@ -32,9 +32,10 @@ export default async function HomeServer() {
     }
   }
 
-  const recentBookmarkedPosts = await getRecentBookmarkedPosts([
-    ...bookmarkedSet,
-  ]);
+  const recentBookmarkedPosts = await getRecentBookmarkedPosts(
+    [...bookmarkedSet],
+    viewerId,
+  );
 
   return (
     <HomeClient

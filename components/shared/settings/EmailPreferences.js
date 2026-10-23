@@ -39,7 +39,7 @@ export default function EmailPreferences() {
   }
 
   return (
-    <div className="bg-[#FFFDF9] w-full md:px-4 py-10 space-y-6 border-b border-[#d3d3d3]">
+    <div className="bg-[#FFFDF9] w-full md:px-4 pt-0 md:pt-2 pb-10 space-y-6 border-b border-[#d3d3d3]">
       <h2 className="text-lg md:text-2xl font-bold">Email Notification Preferences</h2>
 
       <div className="space-y-4">

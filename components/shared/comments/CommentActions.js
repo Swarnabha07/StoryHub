@@ -6,9 +6,14 @@ export default function CommentActions({
   onReply,
   currentUserId,
 }) {
+  if (comment.isBlocked) {
+    return null;
+  }
+
   const likedByMe =
     !!currentUserId &&
     comment.likes?.some((id) => id.toString() === currentUserId);
+
   return (
     <div>
       {!comment.isDeleted && (

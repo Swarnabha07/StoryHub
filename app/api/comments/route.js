@@ -10,6 +10,7 @@ import { timeAgo } from "@/lib/activity/timeAgo";
 import { createActivity } from "@/lib/activity/createActivity";
 import { updateDailyStats } from "@/lib/analytics/updateDailyStats";
 import { sanitizePlainText } from "@/lib/security/sanitizePlainText";
+import { canUsersInteract } from "@/lib/block/canUsersInteract";
 
 export async function POST(req) {
   try {
@@ -74,6 +75,20 @@ export async function POST(req) {
       return NextResponse.json({ error: "Post not found" }, { status: 404 });
     }
 
+    // Block check: a user cannot comment on a post
+    // authored by a user they are blocked from interacting with.
+    const canCommentOnPost = await canUsersInteract(
+      session.user.id,
+      postExists.author,
+    );
+
+    if (!canCommentOnPost) {
+      return NextResponse.json(
+        { error: "You cannot comment on this post" },
+        { status: 403 },
+      );
+    }
+
     let parent;
     if (parentCommentId) {
       parent = await Comment.findById(parentCommentId);
@@ -82,6 +97,20 @@ export async function POST(req) {
         return NextResponse.json(
           { error: "Comment not found" },
           { status: 404 },
+        );
+      }
+
+      // Block check: a user cannot reply to a comment
+      // authored by a user they are blocked from interacting with.
+      const canReplyToComment = await canUsersInteract(
+        session.user.id,
+        parent.author,
+      );
+
+      if (!canReplyToComment) {
+        return NextResponse.json(
+          { error: "You cannot reply to this comment" },
+          { status: 403 },
         );
       }
 

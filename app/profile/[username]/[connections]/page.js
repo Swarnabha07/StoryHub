@@ -32,9 +32,10 @@ export async function generateMetadata({ params }) {
     };
   }
 
-  const profileUser = await fetchUser(username);
+  const session = await getServerSession(authOptions);
+  const profileUser = await fetchUser(username, session?.user?.id);
 
-  if (!profileUser) {
+  if (profileUser.error) {
     return {
       title: "Profile Not Found",
       description: "The requested StoryHub profile could not be found.",
@@ -61,9 +62,9 @@ export async function generateMetadata({ params }) {
 export default async function ConnectionsPage({ params }) {
   const session = await getServerSession(authOptions);
 
-  if (!session) {
-    redirect("/");
-  }
+  // if (!session) {
+  //   redirect("/");
+  // }
 
   const { username, connections } = await params;
 
@@ -71,9 +72,9 @@ export default async function ConnectionsPage({ params }) {
     return <ProfileNotFound />;
   }
 
-  const profileUser = await fetchUser(username);
+  const profileUser = await fetchUser(username, session?.user?.id);
 
-  if (!profileUser) {
+  if (profileUser.error) {
     return <ProfileNotFound />;
   }
 

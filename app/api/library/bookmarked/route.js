@@ -5,6 +5,7 @@ import User from "@/models/User";
 import Post from "@/models/Post";
 import { getSignedPostImage } from "@/actions/getSignedPostImage";
 import { getSignedProfileImage } from "@/actions/getSignedProfileImage";
+import { getBlockedUserIds } from "@/lib/block/getBlockedUserIds";
 import { authOptions } from "../../auth/[...nextauth]/route";
 
 export async function GET(req) {
@@ -40,9 +41,26 @@ export async function GET(req) {
 
     const reversedBookmarks = [...user.bookmarks].reverse();
 
-    const paginatedIds = reversedBookmarks.slice(skip, skip + limit);
+    // Remove bookmarks belonging to users blocked by the viewer
+    // or users who have blocked the viewer.
+    const blockedUserIds = await getBlockedUserIds(session.user.id);
 
-    const totalBookmarks = reversedBookmarks.length;
+    const visibleBookmarkPosts = await Post.find({
+      _id: { $in: reversedBookmarks },
+      author: { $nin: blockedUserIds },
+    }).select("_id");
+
+    const visibleBookmarkIds = new Set(
+      visibleBookmarkPosts.map((post) => post._id.toString()),
+    );
+
+    const filteredBookmarks = reversedBookmarks.filter((id) =>
+      visibleBookmarkIds.has(id.toString()),
+    );
+
+    const paginatedIds = filteredBookmarks.slice(skip, skip + limit);
+
+    const totalBookmarks = filteredBookmarks.length;
 
     const posts = await Post.find({
       _id: { $in: paginatedIds },
